@@ -126,7 +126,7 @@ func getInput(in input) ([]string, map[string]Route) {
 	cities := []string{}
 	routes := make(map[string]Route)
 	for _, line := range in {
-		if groups := reg.FindStringSubmatch(line); groups != nil && len(groups) > 1 {
+		if groups := reg.FindStringSubmatch(line); len(groups) > 1 {
 			miles, err := strconv.Atoi(groups[3])
 			if err != nil {
 				panic(err)

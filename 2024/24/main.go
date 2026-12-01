@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -25,6 +26,13 @@ type gate struct {
 	op          string
 	left, right *wire
 	output      *wire
+}
+
+type state struct {
+	p1a, p1b string
+	p2a, p2b string
+	p3a, p3b string
+	p4a, p4b string
 }
 
 func main() {
@@ -49,8 +57,94 @@ func part1(in input) output {
 	return calc(w, 'z')
 }
 
-func part2(in input) output {
-	return 0
+func part2(in input) string {
+	w, g := parse(in)
+	s := findSwaps(w, g)
+	sort.Strings(s)
+	return strings.Join(s, ",")
+}
+
+func allOutputs(gates []gate) []string {
+	outputs := []string{}
+	for _, g := range gates {
+		outputs = append(outputs, g.output.name)
+	}
+	return outputs
+}
+
+func findSwaps(wires map[string]*wire, gates []gate) []string {
+	simulate(gates)
+
+	outputs := allOutputs(gates)
+	ones := []string{}
+	zeros := []string{}
+	for _, output := range outputs {
+		if output[0] != 'z' {
+			continue
+		}
+		w := wires[output]
+		if *w.value == 1 {
+			ones = append(ones, output)
+		} else {
+			zeros = append(zeros, output)
+		}
+	}
+
+	pairs := [][]string{}
+	for i := 0; i < len(ones); i++ {
+		for j := 0; j < len(zeros); j++ {
+			pairs = append(pairs, []string{ones[i], zeros[j]})
+		}
+	}
+
+	done := false
+	swapped := []string{}
+
+	for i := 0; i < len(pairs) && !done; i++ {
+		for j := 0; j < len(pairs) && !done; j++ {
+			if i == j {
+				continue
+			}
+			for k := 0; k < len(pairs) && !done; k++ {
+				if i == k || j == k {
+					continue
+				}
+				for m := 0; m < len(pairs) && !done; m++ {
+					if i == m || j == m || k == m {
+						continue
+					}
+
+					log.Println(i, j, k, m)
+
+					wires[pairs[i][0]].value, wires[pairs[i][1]].value = wires[pairs[i][1]].value, wires[pairs[i][0]].value
+					wires[pairs[j][0]].value, wires[pairs[j][1]].value = wires[pairs[j][1]].value, wires[pairs[j][0]].value
+					wires[pairs[k][0]].value, wires[pairs[k][1]].value = wires[pairs[k][1]].value, wires[pairs[k][0]].value
+					wires[pairs[m][0]].value, wires[pairs[m][1]].value = wires[pairs[m][1]].value, wires[pairs[m][0]].value
+
+					x, y := calc(wires, 'x'), calc(wires, 'y')
+					z := calc(wires, 'z')
+
+					done = (x + y) == z
+					if !done {
+						wires[pairs[i][0]].value, wires[pairs[i][1]].value = wires[pairs[i][1]].value, wires[pairs[i][0]].value
+						wires[pairs[j][0]].value, wires[pairs[j][1]].value = wires[pairs[j][1]].value, wires[pairs[j][0]].value
+						wires[pairs[k][0]].value, wires[pairs[k][1]].value = wires[pairs[k][1]].value, wires[pairs[k][0]].value
+						wires[pairs[m][0]].value, wires[pairs[m][1]].value = wires[pairs[m][1]].value, wires[pairs[m][0]].value
+					} else {
+						swapped = append(swapped, pairs[i]...)
+						swapped = append(swapped, pairs[j]...)
+						swapped = append(swapped, pairs[k]...)
+						swapped = append(swapped, pairs[m]...)
+					}
+				}
+			}
+		}
+	}
+
+	if !done {
+		return nil
+	}
+	return swapped
 }
 
 func simulate(gates []gate) {
@@ -70,12 +164,11 @@ func simulate(gates []gate) {
 func calc(wires map[string]*wire, class rune) int64 {
 	var x int64
 	for _, w := range wires {
-		if w.class == 'z' && w.id >= 0 {
+		if w.class == class && w.id >= 0 {
 			if w.value == nil {
 				panic("nil value")
 			}
 			if *w.value == 1 {
-				log.Println(w.id, 1)
 				x = x | (1 << w.id)
 			}
 		}

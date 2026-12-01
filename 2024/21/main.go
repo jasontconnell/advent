@@ -72,6 +72,11 @@ func part1(in input) output {
 
 func part2(in input) output {
 	return 0
+	numpad := getPad(numpadkeys)
+	dpad := getPad(dirpadkeys)
+	npmoves := mapAllMoves(numpad)
+	dpmoves := mapAllMoves(dpad)
+	return solve(in, numpad, dpad, npmoves, dpmoves, 25)
 }
 
 func solve(keycodes []string, numpad, dpad map[xy]byte, npadmoves, dpadmoves map[pair][]string, ndpads int) int {
@@ -82,17 +87,55 @@ func solve(keycodes []string, numpad, dpad map[xy]byte, npadmoves, dpadmoves map
 	da := dpadc['A']
 
 	complexities := make(map[string]int)
+	dpadoptimals := map[pair]string{
+		{xy{2, 0}, xy{2, 1}}: "vA",
+		{xy{2, 0}, xy{1, 0}}: "<A",
+
+		{xy{2, 0}, xy{0, 1}}: "v<<A",
+		{xy{0, 1}, xy{2, 0}}: ">>^A",
+		{xy{2, 0}, xy{1, 1}}: "v<A",
+		{xy{1, 1}, xy{2, 0}}: "^>A",
+		{xy{2, 1}, xy{2, 0}}: "^A",
+		{xy{1, 0}, xy{2, 0}}: ">A",
+
+		{xy{2, 1}, xy{1, 0}}: "<^A",
+		{xy{1, 0}, xy{2, 1}}: ">vA",
+
+		{xy{0, 1}, xy{1, 1}}: ">A",
+		{xy{1, 1}, xy{0, 1}}: "vA",
+		{xy{1, 0}, xy{0, 1}}: "v<A",
+
+		{xy{1, 0}, xy{1, 0}}: "A",
+		{xy{2, 0}, xy{2, 0}}: "A",
+		{xy{0, 1}, xy{0, 1}}: "A",
+		{xy{1, 1}, xy{1, 1}}: "A",
+		{xy{2, 1}, xy{2, 1}}: "A",
+	}
+
+	// recorded := make(map[string][]pair)
 
 	total := 0
 	for _, kc := range keycodes {
-		seqs := getSequences(kc, na, numpad, npadmoves)
+		log.Println(kc)
+		seqs, _ := getSequences(kc, na, numpad, npadmoves, nil)
 		for i := 0; i < ndpads; i++ {
-			var sseqs []string
+			sseqs := []string{}
 			for _, seq := range seqs {
-				dseqs := getSequences(seq, da, dpad, dpadmoves)
-				sseqs = append(sseqs, dseqs...)
+				dseqs, _ := getSequences(seq, da, dpad, dpadmoves, dpadoptimals)
+				sseqs = []string{dseqs[0]}
 			}
 			seqs = sseqs
+			// seqs = dseqs
+			// var sseqs []string
+			// for _, seq := range seqs {
+			// 	dseqs, moves := getSequences(seq, da, dpad, dpadmoves, dpadoptimals)
+			// 	for _, ds := range dseqs {
+			// 		recorded[ds] = moves
+			// 	}
+			// 	sseqs = append(sseqs, dseqs...)
+			// 	log.Println(i, len(dseqs), len(seq), len(seqs))
+			// }
+			log.Println(i, len(sseqs[0]))
 		}
 		for _, fseq := range seqs {
 			check := getComplexity(kc, fseq)
@@ -110,15 +153,27 @@ func getComplexity(code, path string) int {
 	return v * len(path)
 }
 
-func getSequences(str string, start xy, pad map[xy]byte, pmoves map[pair][]string) []string {
+func getSequences(str string, start xy, pad map[xy]byte, pmoves map[pair][]string, optimals map[pair]string) ([]string, []pair) {
 	rev := getCoords(pad)
+
+	moves := []pair{}
 
 	cur := start
 	list := []string{}
 	for i := 0; i < len(str); i++ {
 		e := rev[str[i]]
 
-		rev := common.CartesianProduct(list, pmoves[pair{cur, e}])
+		p := pair{cur, e}
+
+		var rev [][]string
+		if opt, ok := optimals[p]; ok {
+			rev = common.CartesianProduct(list, []string{opt})
+		} else {
+			rev = common.CartesianProduct(list, pmoves[p])
+		}
+
+		moves = append(moves, p)
+
 		sub := make([]string, len(rev))
 		if len(rev) == 0 {
 			sub = pmoves[pair{cur, e}]
@@ -145,7 +200,7 @@ func getSequences(str string, start xy, pad map[xy]byte, pmoves map[pair][]strin
 		}
 	}
 
-	return list
+	return list, moves
 }
 
 func mapAllMoves(pad map[xy]byte) map[pair][]string {
