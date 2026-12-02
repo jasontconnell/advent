@@ -11,6 +11,8 @@ import (
 type input = string
 type output = int
 
+const WAYPOINTS string = "roygbv"
+
 func main() {
 	in, err := common.ReadString(common.InputFilename(os.Args))
 	if err != nil {
@@ -28,14 +30,15 @@ func main() {
 }
 
 func part1(in input) output {
-	return traverse("roygbv", in)
+	return traverse(WAYPOINTS, in)
 }
 
 func part2(in input) output {
-	return 0
+	s := rearrange(WAYPOINTS, in)
+	return traverse(WAYPOINTS, s)
 }
 
-func traverse(waypoints string, program string) int {
+func traverse(waypoints, program string) int {
 	idx := 0
 	widx := 0
 
@@ -52,11 +55,73 @@ func traverse(waypoints string, program string) int {
 			c := waypoints[ridx]
 
 			if c == program[idx] {
-				log.Println(widx, idx, c, program[idx], string(c), string(program[idx]))
 				idx++
 			}
 
 		}
 	}
 	return widx
+}
+
+func rearrange(waypoints, program string) string {
+	tmp := []byte(program)
+
+	// swap first r. the maximum is only when r is first for some reason?
+	for i := 0; i < len(tmp); i++ {
+		if tmp[i] == waypoints[0] && i > 0 {
+			tmp[0], tmp[i] = tmp[i], tmp[0]
+			break
+		}
+	}
+
+	for i := 0; i < len(tmp)-1; i++ {
+		nfi := nextFurthestIndex(waypoints, string(tmp[i:]))
+
+		if nfi == -1 {
+			continue
+		}
+		tmp[i+1], tmp[i+nfi] = tmp[i+nfi], tmp[i+1]
+	}
+
+	return string(tmp)
+}
+
+func nextFurthestIndex(waypoints, program string) int {
+	max := -1
+	maxidx := -1
+	cur := program[0]
+
+	for i := 1; i < len(program); i++ {
+		dist := distance(cur, program[i], waypoints)
+		if dist > max {
+			max = dist
+			maxidx = i
+		}
+		if dist == len(waypoints) {
+			break
+		}
+	}
+	return maxidx
+}
+
+func distance(a, b byte, waypoints string) int {
+	aidx, bidx := -1, -1
+	for i := range waypoints {
+		if waypoints[i] == a {
+			aidx = i
+		}
+		if waypoints[i] == b {
+			bidx = i
+		}
+	}
+
+	dist := 0
+	if aidx < bidx {
+		dist = bidx - aidx
+	} else if aidx == bidx {
+		dist = len(waypoints)
+	} else {
+		dist = len(waypoints) - aidx + bidx
+	}
+	return dist
 }
