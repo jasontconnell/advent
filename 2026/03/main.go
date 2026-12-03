@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"math"
 	"os"
 
 	"github.com/jasontconnell/advent/common"
@@ -52,14 +53,15 @@ func main() {
 
 func part1(in input) output {
 	m := parse(in)
-	return countSquares(m)
+	return countGridSquares(m)
 }
 
 func part2(in input) output {
-	return 0
+	m := parse(in)
+	return countGridSquares(m) + countNongridSquares(m)
 }
 
-func countSquares(m map[xy]bool) int {
+func countGridSquares(m map[xy]bool) int {
 	count := 0
 	_, max := minmax(m)
 	for k := range m {
@@ -71,6 +73,7 @@ func countSquares(m map[xy]bool) int {
 		for _, t := range trees {
 			xd := t.x - k.x
 			corners := []xy{
+				k, t,
 				{k.x, k.y + xd},
 				{k.x + xd, k.y + xd},
 			}
@@ -89,12 +92,62 @@ func countSquares(m map[xy]bool) int {
 	return count
 }
 
+func countNongridSquares(m map[xy]bool) int {
+	count := 0
+	_, max := minmax(m)
+	for k := range m {
+		if !m[k] {
+			continue
+		}
+
+		trees := getTreesInXY(m, k, max)
+
+		for _, t := range trees {
+			dx, dy := abs(t.x-k.x), abs(t.y-k.y)
+
+			if dx == 0 || dy == 0 {
+				continue
+			}
+			corners := []xy{
+				k, t,
+				{k.x - dy, k.y + dx},
+				{t.x - dy, t.y + dx},
+			}
+
+			issquare := true
+			for _, c := range corners {
+				if _, ok := m[c]; !ok {
+					issquare = false
+				}
+			}
+			if issquare {
+				count++
+			}
+		}
+	}
+
+	return count
+}
+
 func getTreesInX(m map[xy]bool, pt, max xy) []xy {
 	trees := []xy{}
 	for x := pt.x + 1; x <= max.x; x++ {
 		tt := xy{x, pt.y}
 		if tree, ok := m[tt]; ok && tree {
 			trees = append(trees, tt)
+		}
+	}
+	return trees
+}
+
+func getTreesInXY(m map[xy]bool, pt, max xy) []xy {
+	trees := []xy{}
+	for y := pt.y + 1; y <= max.y; y++ {
+		for x := pt.x + 1; x <= max.x; x++ {
+			tt := xy{x, y}
+			if m[tt] {
+				trees = append(trees, tt)
+			}
 		}
 	}
 	return trees
@@ -111,4 +164,8 @@ func parse(in input) map[xy]bool {
 		}
 	}
 	return m
+}
+
+func abs(n int) int {
+	return int(math.Abs(float64(n)))
 }
