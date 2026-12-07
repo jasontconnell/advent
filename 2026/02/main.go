@@ -35,6 +35,7 @@ func part1(in input) output {
 
 func part2(in input) output {
 	s := rearrange(WAYPOINTS, in)
+	log.Println(s)
 	return traverse(WAYPOINTS, s)
 }
 
