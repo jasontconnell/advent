@@ -76,20 +76,20 @@ func determineCenter(g common.Graph[int, int]) int {
 		}
 	}
 
-	corner := -1
+	center := -1
 	for k, v := range m {
-		iscorner := true
+		iscenter := true
 		for j := 1; j < len(v); j++ {
 			if v[j] != v[j-1] {
-				iscorner = false
+				iscenter = false
 				break
 			}
 		}
-		if iscorner {
-			corner = k
+		if iscenter {
+			center = k
 		}
 	}
-	return corner
+	return center
 }
 
 func connect(configs []config) common.Graph[int, int] {
