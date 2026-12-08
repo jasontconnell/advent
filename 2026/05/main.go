@@ -22,6 +22,10 @@ func (b Button) String() string {
 	return b.text
 }
 
+type state struct {
+	total int
+}
+
 func main() {
 	in, err := common.ReadString(common.InputFilename(os.Args))
 	if err != nil {
@@ -54,13 +58,43 @@ func part1(in input) output {
 }
 
 func part2(in input) output {
-	return 0
+	return pressAny(parse(in))
 }
 
 func pressAll(buttons []Button) int {
 	total := 0
 	for _, b := range buttons {
 		total = b.op(total)
+	}
+	return total
+}
+
+func pressAny(buttons []Button) int {
+	v := make(map[int]int)
+
+	queue := common.NewQueue[state, int]()
+	queue.Enqueue(state{total: 0})
+
+	for queue.Any() {
+		cur := queue.Dequeue()
+
+		if _, ok := v[cur.total]; ok {
+			continue
+		}
+		v[cur.total] = cur.total
+
+		for _, b := range buttons {
+			c := b.op(cur.total)
+			if c == cur.total {
+				continue
+			}
+			queue.Enqueue(state{total: c})
+		}
+	}
+
+	total := 0
+	for k := range v {
+		total += k
 	}
 	return total
 }
@@ -77,69 +111,79 @@ func parse(s string) []Button {
 	return buttons
 }
 
+func guard(f func(i int) int) func(i int) int {
+	return func(i int) int {
+		x := f(i)
+		if x > 9999 {
+			x = i
+		}
+		return x
+	}
+}
+
 func parseButton(s string) Button {
 	var b Button
 	switch s[0] {
 	case 'b': // bksp
 		b = Button{
-			op: func(i int) int {
+			op: guard(func(i int) int {
 				i = i / 10
 				return i
-			},
+			}),
 			text: s,
 		}
 	case 'o': // oct
 		b = Button{
-			op: func(i int) int {
+			op: guard(func(i int) int {
 				s3 := strconv.FormatInt(int64(i), 8)
 				i, _ = strconv.Atoi(s3)
 				return i
-			},
+			}),
 			text: s,
 		}
 	case '/': // div
 		v, _ := strconv.Atoi(s[1:])
 		b = Button{
-			op: func(i int) int {
+			op: guard(func(i int) int {
 				if i == 0 {
 					return 0
 				}
 				i = i / v
 				return i
-			},
+			}),
 			text: s,
 		}
 	case '*': // mult
 		v, _ := strconv.Atoi(s[1:])
 		b = Button{
-			op: func(i int) int {
+			op: guard(func(i int) int {
 				i = i * v
 				return i
-			},
+			}),
 			text: s,
 		}
 	default:
 		if !strings.Contains(s, "-") {
 			v, _ := strconv.Atoi(s)
 			b = Button{
-				op: func(i int) int {
+				op: guard(func(i int) int {
 					if i == 0 {
 						return v
 					}
 					return (i * 10) + v
-				},
+				}),
 				text: s,
 			}
 		} else {
 			p := strings.Split(s, "->")
 			x, y := p[0], p[1]
 			b = Button{
-				op: func(i int) int {
+				op: guard(func(i int) int {
 					s3 := strconv.Itoa(i)
 					n3 := strings.ReplaceAll(s3, x, y)
 					i, _ = strconv.Atoi(n3)
 					return i
-				},
+				}),
 				text: s,
 			}
 		}
