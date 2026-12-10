@@ -18,15 +18,13 @@ type config struct {
 	connections []int
 }
 
-type light struct {
-	id          int
-	connections []*light
-	ids         []int
+type xy struct {
+	x, y int
 }
 
-type state struct {
-	id   int
-	dist int
+type light struct {
+	id int
+	pt xy
 }
 
 func main() {
@@ -47,19 +45,53 @@ func main() {
 
 func part1(in input) output {
 	configs := parse(in)
-	m := connect(configs)
-	return determineCenter(m)
+	g := connect(configs)
+	return determineCenter(g)
 }
 
-func part2(in input) output {
-	return 0
+func part2(in input) string {
+	configs := parse(in)
+	g := connect(configs)
+
+	lights := []light{
+		{id: 1, pt: xy{47, 39}},
+		{id: 2, pt: xy{29, 59}},
+		{id: 3, pt: xy{56, 35}},
+	}
+
+	pt := plotGrid(g, lights)
+
+	return fmt.Sprintf("%d,%d", pt.x, pt.y)
+}
+
+func plotGrid(g common.Graph[int, int], lights []light) xy {
+	m := make(map[int]xy)
+	for _, l := range lights {
+		m[l.id] = l.pt
+	}
+
+	for _, l := range lights {
+		for _, l2 := range lights {
+			if l.id == l2.id {
+				continue
+			}
+
+			// path := g.DFS(l.id, l2.id)
+			// log.Println(l, l2, path)
+
+			// see what direction each step moves and add to the m based on l coords
+		}
+	}
+
+	// the map the rest of the grid
+	return m[2026]
 }
 
 func determineCenter(g common.Graph[int, int]) int {
 	m := make(map[int][]int)
 	for _, v := range g.GetVertices() {
-		edges := g.GetEdgesFrom(v)
-		if len(edges) == 2 {
+		neighbors := g.Neighbors(v)
+		if len(neighbors) == 2 {
 			for _, c := range g.GetVertices() {
 				if c == v {
 					continue
@@ -102,6 +134,7 @@ func connect(configs []config) common.Graph[int, int] {
 			g.AddEdge(c.id, cc)
 		}
 	}
+
 	return g
 }
 
