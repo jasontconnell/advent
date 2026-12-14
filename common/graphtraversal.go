@@ -1,78 +1,78 @@
 package common
 
-import "fmt"
+import (
+	"math"
+)
 
 type state[V Ordered, W Number] struct {
 	vertex V
-	path   []Edge[V, W]
+	path   []V
 }
 
-type edgestate[V Ordered, W Number] struct {
-	edge  Edge[V, W]
-	total W
-}
-
-type statekey[V Ordered] struct {
-	left, right V
-}
-
-func (g graph[V, W]) DFS(v1, v2 V) []Edge[V, W] {
+func (g graph[V, W]) DFS(v1, v2 V) []V {
 	stk := NewStack[state[V, W]]()
 
 	vis := make(map[V]bool)
 
-	var path []Edge[V, W]
-	stk.Push(state[V, W]{vertex: v1, path: []Edge[V, W]{}})
-	vis[v1] = true
+	var path []V
+	stk.Push(state[V, W]{vertex: v1, path: []V{}})
+
+	min := math.MaxInt32
 
 	for stk.Any() {
 		cur := stk.Pop()
 
-		if cur.vertex == v2 {
-			fmt.Println("found v2", cur)
+		if _, ok := vis[cur.vertex]; ok {
+			continue
+		}
+		vis[cur.vertex] = true
+
+		if len(cur.path) < min && cur.vertex == v2 {
 			path = cur.path
+			min = len(cur.path)
 			break
 		}
 
-		for _, edge := range g.GetEdgesFrom(cur.vertex) {
-			if _, ok := vis[edge.GetRight()]; ok {
-				continue
-			}
-			vis[edge.GetRight()] = true
-			stk.Push(state[V, W]{vertex: edge.GetRight(), path: append(cur.path, edge)})
+		for _, n := range g.Neighbors(cur.vertex) {
+			stk.Push(state[V, W]{vertex: n, path: append(cur.path, n)})
 		}
 	}
 
 	return path
 }
 
-func (g graph[V, W]) BFS(v1, v2 V) []Edge[V, W] {
+func (g graph[V, W]) BFS(v1, v2 V) []V {
 	queue := NewQueue[state[V, W], W]()
 	vis := make(map[V]bool)
 
-	queue.Enqueue(state[V, W]{vertex: v1, path: []Edge[V, W]{}})
-	var path []Edge[V, W]
+	queue.Enqueue(state[V, W]{vertex: v1, path: []V{}})
+	var path []V
+
+	min := math.MaxInt32
 
 	for queue.Any() {
 		cur := queue.Dequeue()
 
-		if cur.vertex == v2 {
+		if _, ok := vis[cur.vertex]; ok {
+			continue
+		}
+		vis[cur.vertex] = true
+
+		if len(cur.path) < min && cur.vertex == v2 {
 			path = cur.path
+			min = len(cur.path)
 			break
 		}
 
-		for _, e := range g.GetEdgesFrom(cur.vertex) {
-			if _, ok := vis[e.GetRight()]; ok {
-				continue
-			}
-			vis[e.GetRight()] = true
-			queue.Enqueue(state[V, W]{vertex: e.GetRight(), path: append(cur.path, e)})
+		for _, n := range g.Neighbors(cur.vertex) {
+			queue.Enqueue(state[V, W]{vertex: n, path: append(cur.path, n)})
 		}
+
 	}
 	return path
 }
 
-func (g *graph[V, W]) AStar(v1, v2 V, h func(e Edge[V, W]) W) []Edge[V, W] {
+func (g *graph[V, W]) AStar(v1, v2 V, h func(e Edge[V, W]) W) []V {
 	// queue := NewPriorityQueue[edgestate[V, W], W](func(s edgestate[V, W]) W {
 	// 	return h(s.edge)
 	// })
